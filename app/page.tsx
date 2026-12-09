@@ -75,38 +75,15 @@ export default function Home() {
   const { markHomeReady } = useHomeLoad();
   const [carouselOffset, setCarouselOffset] = useState(0);
   const [activeReelId, setActiveReelId] = useState<string | null>(null);
-  const [videoPlaying, setVideoPlaying] = useState(false);
+  const [videoLoaded, setVideoLoaded] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
-  const hasLoadedRef = useRef(false);
-  const hasStartedPlayingRef = useRef(false);
-  const readyMarkedRef = useRef(false);
+  const readyCalledRef = useRef(false);
 
-  const tryMarkHomeReady = () => {
-    if (readyMarkedRef.current) return;
-    if (hasLoadedRef.current && hasStartedPlayingRef.current) {
-      readyMarkedRef.current = true;
-      markHomeReady();
-    }
-  };
-
-  const forceReadyFallback = () => {
-    if (readyMarkedRef.current) return;
-    readyMarkedRef.current = true;
-    setVideoPlaying(true);
+  const handleVideoLoaded = () => {
+    setVideoLoaded(true);
+    if (readyCalledRef.current) return;
+    readyCalledRef.current = true;
     markHomeReady();
-  };
-
-  const registerVimeoListeners = () => {
-    const win = iframeRef.current?.contentWindow;
-    if (!win) return;
-
-    ["loaded", "play", "timeupdate"].forEach((eventName) => {
-      win.postMessage(
-        JSON.stringify({ method: "addEventListener", value: eventName }),
-        "*"
-      );
-    });
-    win.postMessage(JSON.stringify({ method: "play" }), "*");
   };
 
   useEffect(() => {
@@ -117,23 +94,12 @@ export default function Home() {
         const data =
           typeof event.data === "string" ? JSON.parse(event.data) : event.data;
 
-        if (data?.event === "ready") {
-          registerVimeoListeners();
-        }
-
-        if (data?.event === "loaded") {
-          hasLoadedRef.current = true;
-          tryMarkHomeReady();
-        }
-
         if (
-          data?.event === "play" ||
-          (data?.event === "timeupdate" && Number(data?.data?.seconds) > 0)
+          data?.event === "ready" ||
+          data?.event === "loaded" ||
+          data?.event === "play"
         ) {
-          hasLoadedRef.current = true;
-          hasStartedPlayingRef.current = true;
-          setVideoPlaying(true);
-          tryMarkHomeReady();
+          handleVideoLoaded();
         }
       } catch {
         // Ignorar mensajes no estructurados
@@ -142,16 +108,15 @@ export default function Home() {
 
     window.addEventListener("message", handleVimeoMessage);
 
-    // Respaldo de seguridad si el navegador o una extensión bloquea eventos o autoplay
     const fallbackTimer = setTimeout(() => {
-      forceReadyFallback();
-    }, 6000);
+      handleVideoLoaded();
+    }, 3500);
 
     return () => {
       window.removeEventListener("message", handleVimeoMessage);
       clearTimeout(fallbackTimer);
     };
-  }, [markHomeReady]);
+  }, []);
 
   const handlePrev = () => {
     setCarouselOffset((prev) =>
@@ -179,14 +144,20 @@ export default function Home() {
             ref={iframeRef}
             src={VIMEO_EMBED_URL}
             onLoad={() => {
-              hasLoadedRef.current = true;
-              registerVimeoListeners();
-              tryMarkHomeReady();
+              iframeRef.current?.contentWindow?.postMessage(
+                JSON.stringify({ method: "addEventListener", value: "loaded" }),
+                "*"
+              );
+              iframeRef.current?.contentWindow?.postMessage(
+                JSON.stringify({ method: "addEventListener", value: "play" }),
+                "*"
+              );
+              handleVideoLoaded();
             }}
             allow="autoplay; fullscreen; picture-in-picture"
             title="CERO Project Hero Video"
-            className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[177.77777778vh] min-w-full h-[56.25vw] min-h-full scale-105 transition-opacity duration-700 ${
-              videoPlaying ? "opacity-75" : "opacity-55"
+            className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[177.77777778vh] min-w-full h-[56.25vw] min-h-full scale-105 transition-opacity duration-500 ${
+              videoLoaded ? "opacity-75" : "opacity-50"
             }`}
           />
         </div>
@@ -242,7 +213,12 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 2. SECCIÓN CARRUSEL TIPO "CAPÍTULOS / PILARES CERO" */}
+      {/* 2. FRANJA DE NUESTROS CLIENTES JUSTO BAJO EL BANNER (SOLO EN HOME) */}
+      <div id="clientes-cero">
+        <ClientsFlipSection />
+      </div>
+
+      {/* 3. SECCIÓN CARRUSEL TIPO "CAPÍTULOS / PILARES CERO" */}
       <section className="relative py-16 md:py-24 px-6 md:px-12 bg-[#080808] overflow-hidden">
         <div
           aria-hidden="true"
@@ -319,7 +295,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 3. BLOQUE INMERSIVO TIPO "EL MÉTODO" */}
+      {/* 4. BLOQUE INMERSIVO TIPO "EL MÉTODO" */}
       <section className="relative py-28 md:py-36 px-6 md:px-12 border-y border-[#F4F3EF]/10 bg-[#0B0B0B] overflow-hidden">
         <div
           aria-hidden="true"
@@ -354,7 +330,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 4. COLLAGE EDITORIAL INCLINADO */}
+      {/* 5. COLLAGE EDITORIAL INCLINADO */}
       <section className="relative py-24 md:py-32 px-6 md:px-12 bg-[#080808]">
         <div className="max-w-6xl mx-auto">
           <h2 className="font-display font-extrabold uppercase text-sm sm:text-base tracking-[0.28em] text-center text-[#F4F3EF] mb-16">
@@ -407,11 +383,6 @@ export default function Home() {
           </p>
         </div>
       </section>
-
-      {/* 5. FRANJA ESBELTA DE NUESTROS CLIENTES (SOLO EN HOME) */}
-      <div id="clientes-cero">
-        <ClientsFlipSection />
-      </div>
 
       {/* MODAL DE REPRODUCCIÓN */}
       {activeReelId && (

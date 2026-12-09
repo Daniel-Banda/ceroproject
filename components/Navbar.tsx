@@ -7,6 +7,7 @@ import CeroMark from "./CeroMark";
 
 const navItems = [
   { label: "Inicio", href: "/" },
+  { label: "Nosotros", href: "/nosotros" },
   { label: "Proyectos", href: "/proyectos" },
   { label: "Desde 0", href: "/servicios" },
   { label: "Contacto", href: "/contacto" },
