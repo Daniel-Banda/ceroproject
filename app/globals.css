@@ -48,3 +48,52 @@
 .animate-slow-spin {
   animation: slowSpin 24s linear infinite;
 }
+
+/* Animación de trazo SVG para el isotipo */
+@keyframes drawCircle {
+  from {
+    stroke-dashoffset: 220;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes drawSlash {
+  from {
+    stroke-dashoffset: 90;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-draw-circle {
+  stroke-dasharray: 220;
+  stroke-dashoffset: 220;
+  animation: drawCircle 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-draw-slash {
+  stroke-dasharray: 90;
+  stroke-dashoffset: 90;
+  animation: drawSlash 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.65s forwards;
+}
+
+/* Utilidades para flip 3D de tarjetas / logos */
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-x-180 {
+  transform: rotateX(180deg);
+}
